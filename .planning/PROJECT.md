@@ -27,12 +27,13 @@ Un paciente puede encontrar al médico adecuado —filtrando por lo que le impor
 <!-- Sprint 1. Hipótesis hasta enviar y validar. -->
 
 - [ ] **CU-01** Registro de paciente con email + contraseña y verificación por correo (MUST)
-- [ ] **CU-02** Registro de médico/prestador que queda en estado "pendiente" tras registrarse (MUST)
-- [ ] **CU-02** Pantalla de admin con lista de médicos pendientes y acciones aprobar/rechazar; solo aprobados son visibles en el directorio (MUST)
+- [ ] **CU-02** Registro de médico/prestador con documento de registro profesional (ReTHUS); queda en estado "pendiente" tras registrarse (MUST)
+- [ ] **CU-02** Pantalla de admin con lista de médicos pendientes (incl. documento de registro profesional) y acciones aprobar/rechazar; solo aprobados son visibles en el directorio (MUST)
 - [ ] **CU-03** Completar perfil de salud del paciente — nivel intermedio: demográficos + antecedentes, alergias y medicamentos actuales (SHOULD)
 - [ ] **CU-04** Búsqueda de médicos por filtros extendidos: especialidad, sede, nombre, acepta-pacientes-nuevos, calificación y cantidad de pacientes atendidos (MUST)
-- [ ] **CU-07** Perfil completo del médico: bio/formación, especialidades y sedes, acepta-pacientes + contacto, y calificación/reseñas (MUST)
+- [ ] **CU-07** Perfil completo del médico: bio/formación, especialidades y sedes, acepta-pacientes + contacto, calificación/reseñas, y documento de registro profesional (ReTHUS) (MUST)
 - [ ] Infraestructura de correo: verificación de cuenta y recuperación de contraseña (habilitador transversal de CU-01/CU-02)
+- [ ] Migración de persistencia de `EnsureCreated` a EF Core Migrations (habilitador de las nuevas entidades)
 
 ### Out of Scope
 
@@ -54,7 +55,8 @@ Un paciente puede encontrar al médico adecuado —filtrando por lo que le impor
 ## Constraints
 
 - **Tech stack**: Backend .NET 10 / EF Core 10 / PostgreSQL; Frontend Angular 21 standalone + NgRx Signals + httpResource — el trabajo nuevo debe seguir los patrones existentes (Vertical Slices en backend, componentes standalone con signals en frontend)
-- **Persistencia**: El backend usa `EnsureCreated` (sin migraciones EF). Cambios de esquema para registro/perfil de salud/reseñas deben considerar esta restricción
+- **Persistencia**: El backend usa hoy `EnsureCreated` (sin migraciones EF). S1 incluye migrar a EF Core Migrations como base, ya que `EnsureCreated` no soporta la evolución de esquema necesaria para las nuevas entidades
+- **Cumplimiento (Colombia)**: Los médicos deben estar inscritos en el ReTHUS (Registro Único Nacional del Talento Humano en Salud, Ley 1164 de 2007). El registro debe capturar el documento/número de registro profesional y el admin lo verifica antes de aprobar
 - **Dependencias**: La verificación por email y la recuperación de contraseña requieren integrar un servicio/proveedor de correo, que hoy no existe en el stack
 - **Aprobación de médicos**: Por contexto de salud, los médicos no son visibles hasta ser aprobados por un admin — la visibilidad en el directorio depende del estado de aprobación
 
@@ -68,6 +70,8 @@ Un paciente puede encontrar al médico adecuado —filtrando por lo que le impor
 | Perfil de salud del paciente a nivel intermedio | Equilibrio valor/alcance: antecedentes + alergias + medicamentos sin llegar a historia clínica completa | — Pending |
 | Extender la página de Médicos existente para CU-04/CU-07 | Ya hay base de filtros y listado; reutilizar en vez de reescribir | — Pending |
 | Reseñas: solo mostrar/filtrar en S1 (datos sembrados), no capturar | Evita arrastrar el flujo de creación de reseñas al alcance de S1 | — Pending |
+| Migrar de EnsureCreated a EF Core Migrations en S1 | La investigación advierte que EnsureCreated no soporta evolución de esquema; necesario para las entidades nuevas | — Pending |
+| Capturar y mostrar documento de registro profesional (ReTHUS) | Cumplimiento legal en Colombia (Ley 1164 de 2007) para verificar médicos | — Pending |
 
 ## Evolution
 
