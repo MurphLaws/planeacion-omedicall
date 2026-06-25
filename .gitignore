@@ -1,0 +1,6 @@
+# OS
+.DS_Store
+
+# Nested code repositories (tracked in their own git repos)
+omedicall-backend/
+omedicall-frontend/
