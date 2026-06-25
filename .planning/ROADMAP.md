@@ -1,162 +1,179 @@
-# OmedicAll Sprint 1 Roadmap
+# OmedicAll Sprint 1 — Roadmap
 
 **Created:** 2026-06-25  
-**Milestone:** Sprint 1 (User Onboarding, Profiles, Extended Search)  
+**Milestone:** Sprint 1 (Onboarding, Profiles, Extended Search)  
 **Granularity:** Standard (6 phases)  
+**Mode:** MVP (Vertical Slices, Parallel Feature Teams)  
 **Coverage:** 25/25 v1 requirements mapped
 
 ---
 
 ## Phases
 
-- [ ] **Phase 1: Persistent Schema & Auth Infrastructure** - Foundation for user registration and email verification
-- [ ] **Phase 2: Email Service Integration** - Enable transactional email for verification and password recovery
-- [ ] **Phase 3: User Registration & Roles** - Patient and doctor self-registration with role assignment
-- [ ] **Phase 4: Email Verification & Password Reset** - Stateless token-based verification and account recovery
-- [ ] **Phase 5: Doctor Approval Workflow & Patient Profiles** - Admin approval gates doctor visibility; patient health record capture
-- [ ] **Phase 6: Extended Search, Doctor Profiles & Ratings** - Searchable doctor directory with approval-state filtering and detailed profiles
+- [ ] **Phase 1: Fundación** - Shared infrastructure: EF Migrations, email service, verification tokens, role scaffolding
+- [ ] **Phase 2: Registro de Paciente** - Patient self-registration with email verification end-to-end
+- [ ] **Phase 3: Registro y Aprobación de Médico** - Doctor self-registration, ReTHUS document, admin approval workflow end-to-end
+- [ ] **Phase 4: Perfil de Salud del Paciente** - Patient health history, allergies, medications, demographics end-to-end
+- [ ] **Phase 5: Búsqueda de Médicos** - Extended doctor search with filters, approval-state gating end-to-end
+- [ ] **Phase 6: Perfil Completo del Médico** - Doctor bio, education, specialties, ratings, ReTHUS display end-to-end
 
 ---
 
 ## Phase Details
 
-### Phase 1: Persistent Schema & Auth Infrastructure
+### Phase 1: Fundación
 
-**Goal:** Migrate database schema from EnsureCreated to EF Core Migrations; extend JWT to carry email-verified state and prepare token infrastructure.
+**Goal:** Establish shared infrastructure (EF Migrations, email service, verification tokens, role scaffolding) enabling all feature phases to execute independently.
 
 **Mode:** mvp
 
-**Depends on:** Nothing (foundation)
+**Depends on:** Nothing (foundation phase)
 
-**Requirements:** FND-01
+**Requirements:** FND-01, AUTH-03, AUTH-04, AUTH-05
 
 **Success Criteria** (what must be TRUE):
-1. Database migrations can be created, applied, and rolled back safely without data loss
-2. New database schema can evolve in production with migration history
-3. JWT tokens carry email_verified claim so frontend knows if user must verify email
-4. EmailVerificationToken entity exists with UserId, Token, TokenType, ExpiresAt, IsUsed columns
-5. Demo/seeded data restores successfully after schema changes
+1. EF Core Migrations successfully created, applied to database, and reversible without data loss
+2. EmailVerificationToken entity persists with UserId, Token, TokenType (Verification/PasswordReset), ExpiresAt, IsUsed columns
+3. Email service abstraction sends verification and password-reset emails asynchronously (SendGrid or SMTP configured)
+4. User.email_verified flag defaults false; set to true only after successful token redemption
+5. Verification token is single-use and expires after 24 hours; redeemed tokens cannot be reused
+6. Password reset token valid for 15 minutes; identical response returned for existing/non-existing emails (no enumeration)
+7. Patient, Doctor, Admin roles seeded in database; User entity has Roles relationship
+8. LoginHandler rejects unverified accounts with 403 Forbidden; verified users proceed normally
 
 **Plans:** TBD
 
 ---
 
-### Phase 2: Email Service Integration
+### Phase 2: Registro de Paciente
 
-**Goal:** Abstract email delivery; configure email provider (SendGrid/SMTP); enable verification and password reset emails.
+**Goal:** Patients can self-register with email and password, receive verification email, and log in after verification end-to-end.
 
 **Mode:** mvp
 
 **Depends on:** Phase 1
 
-**Requirements:** AUTH-03, AUTH-05 (infrastructure enablers)
+**Requirements:** AUTH-01
 
 **Success Criteria** (what must be TRUE):
-1. Email service abstraction sends verification emails with one-time token links
-2. Email service sends password reset emails with expiry-bound tokens
-3. Identical response returned whether email exists or not (no enumeration)
-4. Email sending is asynchronous and doesn't block registration endpoint
-5. Development environment has fallback email sender (logging or in-memory) so team can work offline
+1. Patient fills registration form (email, password, full name); submits via POST /api/registration/patient
+2. Server validates: email format, password strength (min 8 chars, uppercase, digit), email not duplicate
+3. User created with email_verified=false, Patient role assigned, verification token generated and emailed
+4. Patient receives email with one-time verification link (expires 24h); link contains token + userId query params
+5. Patient clicks link, verification endpoint redeems token, sets email_verified=true, marks token as used
+6. Patient logs in with verified email; unverified account login is rejected (403)
+7. Frontend shows success message: "Account created! Please check your email to verify." then redirects to verify form
+8. Resend verification link feature available (optional: Phase 2.1)
 
 **Plans:** TBD
+
+**UI hint:** yes
 
 ---
 
-### Phase 3: User Registration & Roles
+### Phase 3: Registro y Aprobación de Médico
 
-**Goal:** Enable patient and doctor self-registration; create users with appropriate roles; capture ReTHUS document for doctors.
+**Goal:** Doctors can self-register with ReTHUS professional number; admin approves visibility; both independent of patient features.
 
 **Mode:** mvp
 
-**Depends on:** Phase 1, Phase 2
+**Depends on:** Phase 1
 
-**Requirements:** AUTH-01, AUTH-02
+**Requirements:** AUTH-02, ADMN-01, ADMN-02, ADMN-03
 
 **Success Criteria** (what must be TRUE):
-1. Patient can register with email, password, and full name; account created in unverified state
-2. Doctor can register with email, password, full name, specialties, and ReTHUS registration document; account created in unverified state with Pending approval status
-3. User role (Patient/Doctor) assigned at registration; visible in JWT claims and queries
-4. Passwords are hashed with BCrypt before storage; plaintext never logged
-5. Email uniqueness constraint enforced at database and validated server-side; duplicate registration attempt returns 400 with message (not 409)
-6. Both registration forms have server-side validation: email format, password strength (min 12 chars, uppercase, digit, special char), required fields
+1. Doctor fills registration form (email, password, full name, specialties multi-select, ReTHUS number); submits via POST /api/registration/doctor
+2. Server validates: email format, password strength, email not duplicate, specialties array non-empty, ReTHUS format valid
+3. User created with email_verified=false, Doctor role assigned; DoctorProfile created with ApprovalState=Pending
+4. Doctor receives verification email same as patient; must verify email to proceed
+5. Admin can view list of pending doctors: GET /api/admin/doctors/pending returns email, name, specialties, ReTHUS number
+6. Admin clicks "Approve Doctor" button: PUT /api/admin/doctors/{id}/approve sets ApprovalState=Approved, sends notification to doctor
+7. Admin clicks "Reject Doctor" button: PUT /api/admin/doctors/{id}/reject sets ApprovalState=Rejected, sends notification to doctor
+8. Only doctors with ApprovalState=Approved appear in any public query (directory, search); Pending/Rejected filtered at database layer
+9. Rejected doctor can re-register with same email (old account archived or soft-deleted)
 
 **Plans:** TBD
+
+**UI hint:** yes
 
 ---
 
-### Phase 4: Email Verification & Password Reset
+### Phase 4: Perfil de Salud del Paciente
 
-**Goal:** Verify email ownership via one-time tokens; block login until email verified; enable password recovery via secure reset links.
+**Goal:** Patients can record and edit their health history: demographics, medical antecedents, allergies with severity, current medications.
 
 **Mode:** mvp
 
-**Depends on:** Phase 3
+**Depends on:** Phase 1
 
-**Requirements:** AUTH-03, AUTH-04, AUTH-05
+**Requirements:** PROF-01, PROF-02, PROF-03, PROF-04
 
 **Success Criteria** (what must be TRUE):
-1. User receives email with verification link containing token; link expires after 24 hours
-2. Verification token is single-use: once redeemed, cannot be used again (UsedAt flag prevents replay)
-3. Unverified user attempting login receives 403 Forbidden with message "Please verify your email"
-4. Password reset request sends secure token valid for 15 minutes; identical response sent whether user exists or not
-5. Password reset confirms token validity, expiry, and single-use status before accepting new password
-6. User cannot log in with old password after reset completes
-7. Race conditions prevented: concurrent verification requests on same token result in only one succeeding (transaction isolation)
-8. No sensitive data (tokens, passwords) logged in application logs
+1. Patient navigates to "Complete Profile" or "My Health Profile" page
+2. Form displays sections: Demographics, Medical History, Allergies, Current Medications
+3. Demographics section: birth_date (date picker), sex (dropdown: M/F/Other), emergency_contact (text), phone (text); all persist to User or PatientProfile
+4. Medical History section: text area for prior surgeries, chronic conditions, treatments; stored as single JSON field or text blob
+5. Allergies section: table with add/edit/delete; columns: allergen name, severity dropdown (Mild/Moderate/Severe); can have multiple
+6. Medications section: table with add/edit/delete; columns: medication name, dosage (text), frequency (text); can have multiple
+7. All changes saved via PUT /api/patients/me/health-profile; GET returns full profile as JSON
+8. Profile displays last-edited timestamp; patient can revert to previous versions (optional: Phase 4.1)
 
 **Plans:** TBD
+
+**UI hint:** yes
 
 ---
 
-### Phase 5: Doctor Approval Workflow & Patient Profiles
+### Phase 5: Búsqueda de Médicos
 
-**Goal:** Gate doctor visibility until admin approves; enable patients to record medical history, allergies, and medications.
+**Goal:** Visitors can search for doctors with extended filters (specialty, location, name, accepts-new-patients, rating, patient-count); only approved doctors visible.
 
 **Mode:** mvp
 
-**Depends on:** Phase 3, Phase 4
+**Depends on:** Phase 1
 
-**Requirements:** ADMN-01, ADMN-02, ADMN-03, PROF-01, PROF-02, PROF-03, PROF-04
+**Requirements:** SRCH-01, SRCH-02, SRCH-03, SRCH-04, SRCH-05, SRCH-06, SRCH-07
 
 **Success Criteria** (what must be TRUE):
-1. Doctor registration creates DoctorProfile with ApprovalState=Pending; unapproved doctors do not appear in any public listing
-2. Admin can view list of pending doctors including their email, name, specialties, and ReTHUS document for verification
-3. Admin can approve a doctor (state → Approved) and doctor receives notification; doctor then appears in directory
-4. Admin can reject a doctor (state → Rejected) and doctor receives notification; rejected doctor can re-apply
-5. Patient can enter medical history, allergies (with severity), and current medications; data persists and can be edited
-6. Patient profile data is encrypted at rest using EF Core value converters; encryption keys stored in secrets manager
-7. Approval-state filtering happens at database layer (WHERE clause), never in frontend code
-8. Audit trail exists for every approval/rejection decision: admin ID, decision, timestamp, optional reason
+1. Search page displays filter bar: specialty (dropdown/multi-select), location/sede (dropdown/multi-select), name (text search box)
+2. Additional toggles: "Accepts New Patients" (checkbox), sort dropdown (Rating/Patient Count, Ascending/Descending)
+3. GET /api/doctors/search?specialty=X&location=Y&name=Z&acceptsNew=true&sortBy=rating&sortOrder=desc returns matching doctors
+4. Query applies WHERE ApprovalState = 'Approved' before any other filters; unapproved doctors never returned
+5. Results display per doctor: name, specialties, location, accepts-new-patients flag, average rating (0-5 stars), patient count
+6. Results paginated: ?limit=20&offset=0; total count returned for pagination UI
+7. Empty state shown if no doctors match (e.g., "No doctors match your criteria")
+8. Page title badge shows "Médicos Aprobados" for compliance transparency
+9. Performance: query returns <100ms for 1000-doctor dataset with 5 active filters (indexes on ApprovalState, Specialty, Location)
 
 **Plans:** TBD
 
-**UI hint**: yes
+**UI hint:** yes
 
 ---
 
-### Phase 6: Extended Search, Doctor Profiles & Ratings
+### Phase 6: Perfil Completo del Médico
 
-**Goal:** Deliver searchable doctor directory with approval-state filtering, extended search filters, and doctor detail pages with ratings.
+**Goal:** Visitors can view detailed doctor profiles: bio, education, specialties, locations, contact, ratings, and ReTHUS professional registration.
 
 **Mode:** mvp
 
-**Depends on:** Phase 5
+**Depends on:** Phase 1
 
-**Requirements:** SRCH-01, SRCH-02, SRCH-03, SRCH-04, SRCH-05, SRCH-06, SRCH-07, DOC-01, DOC-02, DOC-03, DOC-04, DOC-05
+**Requirements:** DOC-01, DOC-02, DOC-03, DOC-04, DOC-05
 
 **Success Criteria** (what must be TRUE):
-1. Doctor search endpoint accepts filters: specialty, location, name, acceptsNewPatients, minRating; returns only approved doctors
-2. Search results include doctor name, specialties, locations, average rating, patient count, accepts-new-patients flag
-3. Results can be sorted by rating or patient count; frontend pagination supported via limit/offset
-4. Unapproved doctors never appear in search results, even if querying API directly (enforced in database WHERE clause)
-5. Doctor detail page displays bio, specialties, locations, contact info, accepts-new-patients, average rating, and seeded review list
-6. Doctor detail page displays ReTHUS registration document number as compliance credential (visible to patients)
-7. Search returns results in <100ms for 1000 doctors with 5 active filters (no N+1 queries; ratings/specialties preloaded)
-8. Frontend displays a "Médicos Aprobados" badge to give patients confidence in directory legitimacy
+1. Doctor detail page accessible via /doctors/{id}; GET /api/doctors/{id} returns complete profile
+2. Profile displays: name, bio/professional summary (text), education/experience (list), specialties, practice locations
+3. Shows accepts-new-patients status (boolean flag), phone, email, website/contact URL
+4. Displays professional registration number (ReTHUS) with verification badge; "Inscrito en ReTHUS" label for compliance
+5. Reviews section shows: average rating (0-5 stars with count), list of seeded reviews (patient name, date, rating, comment)
+6. All fields except reviews are editable by the doctor via PUT /api/doctors/me/profile (authenticated, Doctor role required)
+7. Patient-facing pages show read-only profile; edit forms restricted to profile owner
+8. Search results link to detail page; detail page includes breadcrumb or back link to search results
 
 **Plans:** TBD
 
-**UI hint**: yes
+**UI hint:** yes
 
 ---
 
@@ -164,12 +181,12 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Persistent Schema & Auth Infrastructure | 0/5 | Not started | - |
-| 2. Email Service Integration | 0/5 | Not started | - |
-| 3. User Registration & Roles | 0/6 | Not started | - |
-| 4. Email Verification & Password Reset | 0/8 | Not started | - |
-| 5. Doctor Approval Workflow & Patient Profiles | 0/8 | Not started | - |
-| 6. Extended Search, Doctor Profiles & Ratings | 0/8 | Not started | - |
+| 1. Fundación | 0/1 | Not started | - |
+| 2. Registro de Paciente | 0/1 | Not started | - |
+| 3. Registro y Aprobación de Médico | 0/1 | Not started | - |
+| 4. Perfil de Salud del Paciente | 0/1 | Not started | - |
+| 5. Búsqueda de Médicos | 0/1 | Not started | - |
+| 6. Perfil Completo del Médico | 0/1 | Not started | - |
 
 ---
 
@@ -180,25 +197,25 @@
 | Requirement | Phase | Category |
 |-------------|-------|----------|
 | FND-01 | 1 | Foundation |
-| AUTH-01 | 3 | Authentication |
+| AUTH-01 | 2 | Authentication |
 | AUTH-02 | 3 | Authentication |
-| AUTH-03 | 2, 4 | Authentication |
-| AUTH-04 | 4 | Authentication |
-| AUTH-05 | 2, 4 | Authentication |
-| PROF-01 | 5 | Patient Health Profile |
-| PROF-02 | 5 | Patient Health Profile |
-| PROF-03 | 5 | Patient Health Profile |
-| PROF-04 | 5 | Patient Health Profile |
-| ADMN-01 | 5 | Doctor Approval |
-| ADMN-02 | 5 | Doctor Approval |
-| ADMN-03 | 5 | Doctor Approval |
-| SRCH-01 | 6 | Doctor Search |
-| SRCH-02 | 6 | Doctor Search |
-| SRCH-03 | 6 | Doctor Search |
-| SRCH-04 | 6 | Doctor Search |
-| SRCH-05 | 6 | Doctor Search |
-| SRCH-06 | 6 | Doctor Search |
-| SRCH-07 | 6 | Doctor Search |
+| AUTH-03 | 1 | Authentication |
+| AUTH-04 | 1 | Authentication |
+| AUTH-05 | 1 | Authentication |
+| PROF-01 | 4 | Patient Health Profile |
+| PROF-02 | 4 | Patient Health Profile |
+| PROF-03 | 4 | Patient Health Profile |
+| PROF-04 | 4 | Patient Health Profile |
+| ADMN-01 | 3 | Doctor Approval |
+| ADMN-02 | 3 | Doctor Approval |
+| ADMN-03 | 3 | Doctor Approval |
+| SRCH-01 | 5 | Doctor Search |
+| SRCH-02 | 5 | Doctor Search |
+| SRCH-03 | 5 | Doctor Search |
+| SRCH-04 | 5 | Doctor Search |
+| SRCH-05 | 5 | Doctor Search |
+| SRCH-06 | 5 | Doctor Search |
+| SRCH-07 | 5 | Doctor Search |
 | DOC-01 | 6 | Doctor Profile |
 | DOC-02 | 6 | Doctor Profile |
 | DOC-03 | 6 | Doctor Profile |
@@ -211,27 +228,34 @@
 
 ## Architecture Notes
 
-**Vertical Slices Pattern:** Each phase adds new feature slices (Registration, EmailVerification, PatientProfile, DoctorApproval, Search) that follow existing patterns: handlers for complex logic, inline endpoints for reads/filters, shared OmedicallDbContext.
+**Vertical Slices for Parallel Execution:** Each phase (1-6) is an independent, end-to-end vertical slice combining backend (handlers, endpoints, validators) and frontend (components, forms, pages). Phase 1 is shared infrastructure; Phases 2-6 depend ONLY on Phase 1, enabling 5 feature teams to work in parallel.
 
-**Backend Layers:**
-- Phase 1: Infrastructure (migrations, DbContext extensions)
-- Phases 2–6: Feature slices (handlers, endpoints, validators, DTOs)
+**Backend Patterns:**
+- Phase 1: Infrastructure (Migrations, EmailService, TokenService, DbContext extensions, Role scaffolding)
+- Phases 2-6: Feature slices (each with handler for registration/complex logic, inline endpoints for reads/filters, DTOs, validators)
 
-**Frontend Layers:**
-- Phase 3: RegisterPatient, RegisterDoctor components
-- Phase 4: VerifyEmail, PasswordReset components
-- Phase 5: PatientHealthProfile component; AdminApproval component
-- Phase 6: DoctorSearch (refactored), DoctorDetail components; updated routes/guards
+**Frontend Patterns:**
+- Phase 2: RegisterPatient component (form, validation, success/error states)
+- Phase 3: RegisterDoctor component + AdminApprovalPanel component
+- Phase 4: PatientHealthProfile component (form with sections, edit/delete for list items)
+- Phase 5: DoctorSearch component (filter form, results grid, pagination)
+- Phase 6: DoctorDetail page (profile display, read-only fields, edit routes for owner)
 
-**Critical Security Patterns Woven In:**
-- Email verification tokens with expiry + single-use enforcement (Phase 4 success criteria)
-- Identical responses for email enumeration prevention (Phase 2 success criteria)
-- Approval-state filtering at DB layer, never frontend (Phase 5, 6 success criteria)
-- Health data encryption at rest using EF Core converters (Phase 5 success criteria)
-- Audit trail for approval decisions (Phase 5 success criteria)
-- Transaction isolation for race condition prevention (Phase 4 success criteria)
-- ReTHUS document capture at registration, verified by admin (Phase 3, 5 success criteria)
+**Data Entities:**
+- Phase 1: User.email_verified flag, EmailVerificationToken, Role scaffolding
+- Phase 3: DoctorProfile.ApprovalState enum (Pending/Approved/Rejected)
+- Phase 4: PatientHealthProfile (demographics, allergies, medications JSON)
+- Phase 5: DoctorProfile.AverageRating computed property (from seeded DoctorRating)
+- Phase 6: DoctorRating seeded with sample reviews; DoctorProfile.bio, specialties, locations
+
+**Critical Constraints:**
+1. Approval-state filtering at database layer (WHERE clause), never in code or frontend
+2. Email verification tokens single-use + expiring (24h)
+3. No enumeration attacks (identical response for existing/non-existing emails on password reset)
+4. ReTHUS document capture + display for compliance
+5. Role-based access control (Doctor can edit own profile; Admin approves; Patient views search/profiles)
 
 ---
 
-*Roadmap created: 2026-06-25*
+*Roadmap created: 2026-06-25*  
+*Structure: Vertical MVP for parallel feature team execution*

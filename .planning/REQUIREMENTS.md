@@ -79,30 +79,30 @@ Excluido explícitamente. Documentado para evitar scope creep.
 
 ## Traceability
 
-Qué fases cubren qué requisitos. Completa después de la creación del roadmap.
+Qué fases cubren qué requisitos. Mapa de fase → requisitos para planificación por equipos.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | FND-01 | 1 | Pending |
-| AUTH-01 | 3 | Pending |
+| AUTH-01 | 2 | Pending |
 | AUTH-02 | 3 | Pending |
-| AUTH-03 | 2, 4 | Pending |
-| AUTH-04 | 4 | Pending |
-| AUTH-05 | 2, 4 | Pending |
-| PROF-01 | 5 | Pending |
-| PROF-02 | 5 | Pending |
-| PROF-03 | 5 | Pending |
-| PROF-04 | 5 | Pending |
-| ADMN-01 | 5 | Pending |
-| ADMN-02 | 5 | Pending |
-| ADMN-03 | 5 | Pending |
-| SRCH-01 | 6 | Pending |
-| SRCH-02 | 6 | Pending |
-| SRCH-03 | 6 | Pending |
-| SRCH-04 | 6 | Pending |
-| SRCH-05 | 6 | Pending |
-| SRCH-06 | 6 | Pending |
-| SRCH-07 | 6 | Pending |
+| AUTH-03 | 1 | Pending |
+| AUTH-04 | 1 | Pending |
+| AUTH-05 | 1 | Pending |
+| PROF-01 | 4 | Pending |
+| PROF-02 | 4 | Pending |
+| PROF-03 | 4 | Pending |
+| PROF-04 | 4 | Pending |
+| ADMN-01 | 3 | Pending |
+| ADMN-02 | 3 | Pending |
+| ADMN-03 | 3 | Pending |
+| SRCH-01 | 5 | Pending |
+| SRCH-02 | 5 | Pending |
+| SRCH-03 | 5 | Pending |
+| SRCH-04 | 5 | Pending |
+| SRCH-05 | 5 | Pending |
+| SRCH-06 | 5 | Pending |
+| SRCH-07 | 5 | Pending |
 | DOC-01 | 6 | Pending |
 | DOC-02 | 6 | Pending |
 | DOC-03 | 6 | Pending |
@@ -113,7 +113,9 @@ Qué fases cubren qué requisitos. Completa después de la creación del roadmap
 - v1 requirements: 25 total
 - Mapped to phases: 25 ✓
 - Unmapped: 0
+- Phase independence: All feature phases (2-6) depend ONLY on Phase 1 ✓
 
 ---
+
 *Requirements defined: 2026-06-25*
-*Last updated: 2026-06-25 after roadmap creation*
+*Last updated: 2026-06-25 after roadmap creation (vertical slices for parallel teams)*
