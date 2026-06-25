@@ -79,41 +79,41 @@ Excluido explícitamente. Documentado para evitar scope creep.
 
 ## Traceability
 
-Qué fases cubren qué requisitos. Se completa durante la creación del roadmap.
+Qué fases cubren qué requisitos. Completa después de la creación del roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FND-01 | TBD | Pending |
-| AUTH-01 | TBD | Pending |
-| AUTH-02 | TBD | Pending |
-| AUTH-03 | TBD | Pending |
-| AUTH-04 | TBD | Pending |
-| AUTH-05 | TBD | Pending |
-| PROF-01 | TBD | Pending |
-| PROF-02 | TBD | Pending |
-| PROF-03 | TBD | Pending |
-| PROF-04 | TBD | Pending |
-| ADMN-01 | TBD | Pending |
-| ADMN-02 | TBD | Pending |
-| ADMN-03 | TBD | Pending |
-| SRCH-01 | TBD | Pending |
-| SRCH-02 | TBD | Pending |
-| SRCH-03 | TBD | Pending |
-| SRCH-04 | TBD | Pending |
-| SRCH-05 | TBD | Pending |
-| SRCH-06 | TBD | Pending |
-| SRCH-07 | TBD | Pending |
-| DOC-01 | TBD | Pending |
-| DOC-02 | TBD | Pending |
-| DOC-03 | TBD | Pending |
-| DOC-04 | TBD | Pending |
-| DOC-05 | TBD | Pending |
+| FND-01 | 1 | Pending |
+| AUTH-01 | 3 | Pending |
+| AUTH-02 | 3 | Pending |
+| AUTH-03 | 2, 4 | Pending |
+| AUTH-04 | 4 | Pending |
+| AUTH-05 | 2, 4 | Pending |
+| PROF-01 | 5 | Pending |
+| PROF-02 | 5 | Pending |
+| PROF-03 | 5 | Pending |
+| PROF-04 | 5 | Pending |
+| ADMN-01 | 5 | Pending |
+| ADMN-02 | 5 | Pending |
+| ADMN-03 | 5 | Pending |
+| SRCH-01 | 6 | Pending |
+| SRCH-02 | 6 | Pending |
+| SRCH-03 | 6 | Pending |
+| SRCH-04 | 6 | Pending |
+| SRCH-05 | 6 | Pending |
+| SRCH-06 | 6 | Pending |
+| SRCH-07 | 6 | Pending |
+| DOC-01 | 6 | Pending |
+| DOC-02 | 6 | Pending |
+| DOC-03 | 6 | Pending |
+| DOC-04 | 6 | Pending |
+| DOC-05 | 6 | Pending |
 
 **Coverage:**
 - v1 requirements: 25 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 25 ⚠️
+- Mapped to phases: 25 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-06-25*
-*Last updated: 2026-06-25 after initial definition*
+*Last updated: 2026-06-25 after roadmap creation*
